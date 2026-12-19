@@ -62,7 +62,7 @@ const server = {
    * @returns { Promise<string> }
    */
   async getStatus() {
-    const request = await get('/api/status');
+    const request = await get('api/status');
     const text = await request.text();
     server.status = ['Offline', 'Loading', 'Online'].indexOf(text);
     return text;
@@ -79,9 +79,9 @@ const server = {
    * @returns { Promise<boolean> }
    */
   async reboot() {
-    let request = await get('/api/power/stop');
+    let request = await get('api/power/stop');
 
-    request = await get('/api/power/start');
+    request = await get('api/power/start');
     return request.ok;
   },
   /**
@@ -99,11 +99,11 @@ const server = {
     }
 
     if (status == 'Online') {
-      const request = await get('/api/power/stop');
+      const request = await get('api/power/stop');
       return request.ok;
     }
 
-    const request = await get('/api/power/start');
+    const request = await get('api/power/start');
     if (!request.ok) return false;
   },
   /**
@@ -112,7 +112,7 @@ const server = {
    * @returns { Promise<boolean> }
    */
   async send(commands) {
-    get('/api/send', {commands})
+    get('api/send', {commands})
   } 
 };
 
@@ -137,7 +137,7 @@ function parseIncoming(text) {
  * Listens to `/api/log` and updates `server` as needed.
  */
 async function listen() {
-  const request = await get('/api/log')
+  const request = await get('api/log')
   server.log = '';
 
   const reader  = request.body.getReader();

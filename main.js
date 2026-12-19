@@ -365,8 +365,6 @@ app.use(basicAuth({
   unauthorizedResponse: 'Incorrect username or password provided.'
 }));
 log('Basic Auth Loaded');
-app.use(express.static('public'));
-log('Express Loaded');
 
 app.get(`${route}api/status`, (_, res) => {
   res.status(200).send(['Offline', 'Loading', 'Online'][server.status]);
@@ -568,7 +566,7 @@ app.get(`${route}api/files/read-file`, async (req, res) => {
 log(`Registered ${route}api/files/read-file\n- filepath: string`);
 
 app.get(new RegExp(`${route}server.*`), async (req, res) => {
-  const filepath  = req.originalUrl.replace('/server', '.');
+  const filepath  = req.originalUrl.replace(route + 'server', '.');
   const filePath  = path.resolve('./server', filepath);
   log(filepath)
   log(filePath)
@@ -602,5 +600,25 @@ app.get(`${route}api/files/write-file`, async (req, res) => {
   } finally {fileOperations.splice(fileOperations.indexOf(filePath), 1)}
 });
 log(`Registered ${route}api/files/write-file\n- filepath: string\n- data: any`);
+
+app.get(new RegExp(`${route}.*`), async (req, res) => {
+  const filepath = req.originalUrl.replace(route, './');
+  const filePath = path.resolve('./public', filepath);
+
+  if (filepath == './') return res.status(200).sendFile(path.resolve('./public/index.html'));
+  const directory = await isDir(filePath);
+  if (directory) {
+    const result = await readDir(filepath);
+    if (typeof result == 'object') {
+      res.setHeader('Content-Type', 'application/json');
+      return res.send(JSON.stringify(result).replaceAll(__dirname, ''));
+    }
+    return res.status(500).send(result);
+  }
+  else {
+    if (await readable(filePath)) res.status(200).sendFile(filePath);
+  }
+});
+log(`Registered ${route}<path>`);
 
 app.listen(81, '0.0.0.0', () => log('Listening on http://127.0.0.1:81'));

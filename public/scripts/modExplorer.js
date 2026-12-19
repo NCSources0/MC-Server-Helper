@@ -72,7 +72,7 @@ function updateMods(modsArray) {
   projects.querySelectorAll('div.project button.toggle').forEach(b => {
     const id = b.parentElement.querySelector('span.path.id').textContent;
     b.addEventListener('click', () => {
-      get('/api/project/toggle', { project: id });
+      get('api/project/toggle', { project: id });
       b.parentElement.classList.toggle('disabled');
     });
   });
@@ -81,7 +81,7 @@ function updateMods(modsArray) {
     const id = b.parentElement.querySelector('span.path.id').textContent;
     b.addEventListener('click', () => {
       if (searchOnline()) return open('http://modrinth.com/mod/' + id);
-      get('/api/project/delete', { project: id });
+      get('api/project/delete', { project: id });
       b.parentElement.remove();
     });
   });
@@ -89,9 +89,9 @@ function updateMods(modsArray) {
   projects.querySelectorAll('div.project button.update').forEach(b => {
     const id = b.parentElement.querySelector('span.path.id').textContent;
     b.addEventListener('click', async () => {
-      let req = await get('/api/project/download', { project: id, version: 'release' });
-      if (!req.ok) req = await get('/api/project/download', { project: id, version: 'beta' });
-      if (!req.ok) req = await get('/api/project/download', { project: id, version: 'alpha' });
+      let req = await get('api/project/download', { project: id, version: 'release' });
+      if (!req.ok) req = await get('api/project/download', { project: id, version: 'beta' });
+      if (!req.ok) req = await get('api/project/download', { project: id, version: 'alpha' });
       if (!req.ok) return await req.text();
       const span = b.querySelector('span');
       span.innerHTML = 'progress_activity';
@@ -125,7 +125,7 @@ onlineToggle.addEventListener('click', () => {
 });
 
 async function getMods() {
-  const req = await get('/serverMods.json');
+  const req = await get('serverMods.json');
   if (!req.ok) return;
   server.mods = await req.json();
   updateLocalMods();
