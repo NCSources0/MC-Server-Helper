@@ -8,8 +8,9 @@ const cp        = require('child_process');
 const basicAuth = require('express-basic-auth');
 const { log, warn, err, download, writable, readable, randomString, isFile, isDir } = require('./helper.js');
 const EventEmitter = require('events');
-
 log('Packages Loaded');
+
+const route = '/minecraft/admin/';
 
 if (!fs.existsSync('./users.json')) {
   const options = { limitMessage: 'Must have input.' };
@@ -367,12 +368,12 @@ log('Basic Auth Loaded');
 app.use(express.static('public'));
 log('Express Loaded');
 
-app.get('/api/status', (_, res) => {
+app.get(`${route}api/status`, (_, res) => {
   res.status(200).send(['Offline', 'Loading', 'Online'][server.status]);
 });
-log('Registered /api/status');
+log(`Registered ${route}/api/status`);
 
-app.get('/api/log', (_, res) => {
+app.get(`${route}api/log`, (_, res) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
@@ -401,9 +402,9 @@ app.get('/api/log', (_, res) => {
     server.emitter.off('indexUpdate', indexUpdate);
   });
 });
-log('Registered /api/log');
+log(`Registered ${route}api/log`);
 
-app.get('/api/send', (req, res) => {
+app.get(`${route}api/send`, (req, res) => {
   if (server.status != 2) return res.status(409).send('Server is not online.');
 
   let { commands } = req.headers;
@@ -416,9 +417,9 @@ app.get('/api/send', (req, res) => {
   });
   res.status(200).send('Commands sent successfully.');
 });
-log('Registered /api/send\n- commands: string (seperated by \\n)');
+log(`Registered ${route}api/send\n- commands: string (seperated by \\n)`);
 
-app.get('/api/server/update', async (req, res) => {
+app.get(`${route}api/server/update`, async (req, res) => {
   if (server.status != 0) return res.status(409).send('Server is not offline.');
 
   const { game, loader, installer } = req.headers;
@@ -430,9 +431,9 @@ app.get('/api/server/update', async (req, res) => {
   if (typeof result == 'string') return res.status(200).send(result);
   else return res.status(500).send(result[0]);
 });
-log('Registered /api/server/update\n- game?: string\n- loader?: string\n- installer?: string');
+log(`Registered ${route}api/server/update\n- game?: string\n- loader?: string\n- installer?: string`);
 
-app.get('/api/power/stop', (req, res) => {
+app.get(`${route}api/power/stop`, (req, res) => {
   if (server.status != 2) return res.status(409).send('Server is not online.');
   let { stoptime } = req.headers;
   if (stoptime && (!Number.isFinite(+stoptime) || +stoptime < 0)) return res.status(400).send('Header stoptime is malformed. Must be a positive integer.');
@@ -451,9 +452,9 @@ app.get('/api/power/stop', (req, res) => {
     }
   }, 1000);
 });
-log('Registered /api/power/stop');
+log(`Registered ${route}api/power/stop`);
 
-app.get('/api/power/start', async (_, res) => {
+app.get(`${route}api/power/start`, async (_, res) => {
   if (server.status != 0) return res.status(409).send('Server is not offline.');
   if (!await readable('./server/fabric-installer.jar')) await downloadInstaller();
 
@@ -485,10 +486,10 @@ app.get('/api/power/start', async (_, res) => {
     log('Minecraft Server Has Stopped.');
   });
 });
-log('Registered /api/power/start');
+log(`Registered ${route}api/power/start`);
 
 let changingMods = false;
-app.get('/api/project/download', async (req, res) => {
+app.get(`${route}api/project/download`, async (req, res) => {
   if (changingMods) return res.status(409).send('Mods are being updated. Try again later.');
   changingMods = true;
   try {
@@ -508,9 +509,9 @@ app.get('/api/project/download', async (req, res) => {
     server.emitter.emit('indexUpdate');
   }
 });
-log('Registered /api/project/download\n- project: string\n- version: string\n- replace: boolea\n- serveronly: boolean');
+log(`Registered ${route}api/project/download\n- project: string\n- version: string\n- replace: boolea\n- serveronly: boolean`);
 
-app.get('/api/project/toggle', async (req, res) => {
+app.get(`${route}api/project/toggle`, async (req, res) => {
   if (changingMods) return res.status(409).send('Mods are being updated. Try again later.');
   changingMods = true;
   try {
@@ -528,9 +529,9 @@ app.get('/api/project/toggle', async (req, res) => {
     server.emitter.emit('indexUpdate');
   }
 });
-log('Registered /api/project/toggle\n- project: string');
+log(`Registered ${route}api/project/toggle\n- project: string`);
 
-app.get('/api/project/delete', async (req, res) => {
+app.get(`${route}api/project/delete`, async (req, res) => {
   if (changingMods) return res.status(409).send('Mods are being updated. Try again later.');
   changingMods = true;
   try {
@@ -548,25 +549,25 @@ app.get('/api/project/delete', async (req, res) => {
     server.emitter.emit('indexUpdate');
   }
 }); 
-log('Registered /api/project/delete\n- project: string');
+log(`Registered ${route}api/project/delete\n- project: string`);
 
-app.get('/api/files/read-dir', async (req, res) => {
+app.get(`${route}api/files/read-dir`, async (req, res) => {
   const { filepath } = req.headers;
   const result = await readDir(filepath);
   if (typeof result == 'object') return res.status(200).send(JSON.stringify(result));
   return res.status(500).send(result);
 });
-log('Registered /api/files/read-dir\n- filepath: string');
+log(`Registered ${route}api/files/read-dir\n- filepath: string`);
 
-app.get('/api/files/read-file', async (req, res) => {
+app.get(`${route}api/files/read-file`, async (req, res) => {
   const { filepath } = req.headers;
   const result = await readFile(filepath);
   if (typeof result == 'string') return res.status(200).send(result);
   return res.status(500).send(result[0]);
 });
-log('Registered /api/files/read-file\n- filepath: string');
+log(`Registered ${route}api/files/read-file\n- filepath: string`);
 
-app.get(/\/server.*/, async (req, res) => {
+app.get(new RegExp(`${route}server.*`), async (req, res) => {
   const filepath  = req.originalUrl.replace('/server', '.');
   const filePath  = path.resolve('./server', filepath);
   log(filepath)
@@ -585,10 +586,10 @@ app.get(/\/server.*/, async (req, res) => {
     if (await readable(filePath)) res.status(200).sendFile(filePath);
   }
 });
-log('Registered /server/<path>');
+log(`Registered ${route}server/<path>`);
 
 const fileOperations = [];
-app.get('/api/files/write-file', async (req, res) => {
+app.get(`${route}api/files/write-file`, async (req, res) => {
   const { path: filePath, data } = req.headers;
 
   if (fileOperations.includes(filePath)) return res.status(409).send('This file is currently being written to. Try again later.');
@@ -600,6 +601,6 @@ app.get('/api/files/write-file', async (req, res) => {
     return res.status(500).send(result);
   } finally {fileOperations.splice(fileOperations.indexOf(filePath), 1)}
 });
-log('Registered /api/files/write-file\n- filepath: string\n- data: any');
+log(`Registered ${route}api/files/write-file\n- filepath: string\n- data: any`);
 
 app.listen(81, '0.0.0.0', () => log('Listening on http://127.0.0.1:81'));
